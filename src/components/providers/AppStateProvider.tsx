@@ -5,8 +5,8 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -14,18 +14,22 @@ import {
   PARTNERS,
   RANK_STEPS,
   SNACK_ITEMS,
-  STORAGE_KEY,
-  formatNowTime,
+  getNowIso,
+  getTodayDateKey,
 } from "@/lib/constants";
 import type { AppState, PartnerId, QuestType } from "@/types/kusa";
 
 interface AppStateContextValue {
   state: AppState;
-  partnerSpeech: string;
-  hydrated: boolean;
+  customSpeech: string | null;
   setPartner: (id: PartnerId) => void;
   cheerPartner: () => void;
-  addQuest: (title: string, type: QuestType) => void;
+  addQuest: (
+    title: string,
+    type: QuestType,
+    reward?: number,
+    meta?: string
+  ) => void;
   toggleQuest: (id: number) => void;
   deleteQuest: (id: number) => void;
   buySnack: (snackId: string) => boolean;
@@ -37,166 +41,189 @@ interface AppStateContextValue {
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 
-const listeners = new Set<() => void>();
-let cachedRaw: string | null | undefined;
-let cachedState: AppState = INITIAL_STATE;
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY) listener();
+function normalizeDailyState(state: AppState): AppState {
+  const todayKey = getTodayDateKey();
+  if (state.lastActiveDate === todayKey) return state;
+  return {
+    ...state,
+    todayEarned: 0,
+    todayCompletedCount: 0,
+    lastActiveDate: todayKey,
   };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-function getClientSnapshot(): AppState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === cachedRaw) return cachedState;
-    cachedRaw = raw;
-    if (!raw) {
-      cachedState = INITIAL_STATE;
-      return cachedState;
-    }
-    const parsed = JSON.parse(raw) as Partial<AppState>;
-    const safePartner: PartnerId =
-      parsed.currentPartner && parsed.currentPartner in PARTNERS
-        ? parsed.currentPartner
-        : INITIAL_STATE.currentPartner;
-    cachedState = {
-      ...INITIAL_STATE,
-      ...parsed,
-      currentPartner: safePartner,
-    };
-    return cachedState;
-  } catch {
-    return INITIAL_STATE;
-  }
-}
-
-function getServerSnapshot(): AppState {
-  return INITIAL_STATE;
-}
-
-function commitState(updater: (prev: AppState) => AppState): AppState {
-  const prev = getClientSnapshot();
-  const next = updater(prev);
-  if (next === prev) return prev;
-  const serialized = JSON.stringify(next);
-  cachedRaw = serialized;
-  cachedState = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, serialized);
-  } catch {
-    // Ignore storage quota errors.
-  }
-  listeners.forEach((l) => l());
-  return next;
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const state = useSyncExternalStore(
-    subscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false
-  );
+  const [state, setState] = useState<AppState>(INITIAL_STATE);
   const [customSpeech, setCustomSpeech] = useState<string | null>(null);
-  const partnerSpeech =
-    customSpeech ?? PARTNERS[state.currentPartner].idleLines[0];
+  const stateRef = useRef<AppState>(state);
 
-  const setPartner = useCallback((id: PartnerId) => {
-    commitState((prev) => ({ ...prev, currentPartner: id }));
-    setCustomSpeech(PARTNERS[id].idleLines[0]);
+  const commitState = useCallback((updater: (prev: AppState) => AppState) => {
+    const base = normalizeDailyState(stateRef.current);
+    const next = updater(base);
+    stateRef.current = next;
+    setState(next);
+    return next;
   }, []);
 
+  const setPartner = useCallback(
+    (id: PartnerId) => {
+      commitState((prev) => ({ ...prev, currentPartner: id }));
+      setCustomSpeech(null);
+    },
+    [commitState]
+  );
+
   const cheerPartner = useCallback(() => {
-    const prev = getClientSnapshot();
-    const lines = PARTNERS[prev.currentPartner].idleLines;
+    const lines = PARTNERS[stateRef.current.currentPartner].idleLines;
     const nextLine = lines[Math.floor(Math.random() * lines.length)];
     setCustomSpeech(nextLine);
   }, []);
 
-  const addQuest = useCallback((title: string, type: QuestType) => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    commitState((prev) => ({
-      ...prev,
-      quests: [
-        {
-          id: Date.now(),
-          title: trimmed,
-          type,
-          reward: type === "subjugation" ? 60 : 15,
-          meta: type === "subjugation" ? "신규 토벌 · 집중 필요" : "신규 제초 · 오늘 루틴",
-          done: false,
-        },
-        ...prev.quests,
-      ],
-    }));
-  }, []);
+  const addQuest = useCallback(
+    (title: string, type: QuestType, reward?: number, meta?: string) => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      const defaultReward = type === "subjugation" ? 60 : 15;
+      const safeReward =
+        typeof reward === "number" && Number.isFinite(reward)
+          ? Math.max(5, Math.round(reward))
+          : defaultReward;
+      const safeMeta =
+        meta?.trim() ||
+        (type === "subjugation" ? "신규 토벌 · 집중 필요" : "신규 제초 · 오늘 루틴");
 
-  const toggleQuest = useCallback((id: number) => {
-    commitState((prev) => {
-      const target = prev.quests.find((q) => q.id === id);
-      if (!target) return prev;
+      commitState((prev) => ({
+        ...prev,
+        quests: [
+          {
+            id: Date.now(),
+            title: trimmed,
+            type,
+            reward: safeReward,
+            meta: safeMeta,
+            done: false,
+          },
+          ...prev.quests,
+        ],
+      }));
+    },
+    [commitState]
+  );
+
+  const toggleQuest = useCallback(
+    (id: number) => {
+      const base = normalizeDailyState(stateRef.current);
+      const target = base.quests.find((q) => q.id === id);
+      if (!target) return;
+
       const nextDone = !target.done;
-      const partner = PARTNERS[prev.currentPartner];
+      const partner = PARTNERS[base.currentPartner];
 
       if (nextDone) {
-        setCustomSpeech(
+        const rewardBase = target.reward;
+        let bonus = 0;
+        const bonusParts: string[] = [];
+
+        const nextTodayCompleted = base.todayCompletedCount + 1;
+        const nextWeedingStreak =
+          target.type === "weeding" ? base.weedingStreak + 1 : 0;
+
+        if (
+          base.currentPartner === "mochi" &&
+          target.type === "weeding" &&
+          nextWeedingStreak > 0 &&
+          nextWeedingStreak % 3 === 0
+        ) {
+          const mochiBonus = Math.max(1, Math.round(rewardBase * 0.1));
+          bonus += mochiBonus;
+          bonusParts.push(`제초 연속 보너스 +${mochiBonus} C`);
+        }
+
+        if (base.currentPartner === "pudding" && nextTodayCompleted >= 3) {
+          const puddingBonus = 10 + Math.floor(Math.random() * 21);
+          bonus += puddingBonus;
+          bonusParts.push(`야하 보너스 +${puddingBonus} C`);
+        }
+
+        if (
+          base.currentPartner === "master" &&
           target.type === "subjugation"
-            ? `${partner.completeSubjugation} (+${target.reward} C)`
-            : `${partner.completeWeeding} (+${target.reward} C)`
-        );
-      }
+        ) {
+          const masterBonus = Math.max(1, Math.round(rewardBase * 0.2));
+          bonus += masterBonus;
+          bonusParts.push(`토벌 보너스 +${masterBonus} C`);
+        }
 
-      return {
+        const earned = rewardBase + bonus;
+        const baseLine =
+          target.type === "subjugation"
+            ? partner.completeSubjugation
+            : partner.completeWeeding;
+        const bonusSuffix =
+          bonusParts.length > 0 ? ` · ${bonusParts.join(", ")}` : "";
+
+        commitState((prev) => ({
+          ...prev,
+          coins: prev.coins + earned,
+          todayEarned: prev.todayEarned + earned,
+          todayCompletedCount: nextTodayCompleted,
+          weedingStreak: nextWeedingStreak,
+          totalEarned: prev.totalEarned + earned,
+          quests: prev.quests.map((q) =>
+            q.id === id
+              ? { ...q, done: true, lastEarnedAmount: earned }
+              : q
+          ),
+        }));
+        setCustomSpeech(`${baseLine} (+${earned} C${bonusSuffix})`);
+      } else {
+        const refund = target.lastEarnedAmount ?? target.reward;
+        commitState((prev) => ({
+          ...prev,
+          coins: Math.max(0, prev.coins - refund),
+          todayEarned: Math.max(0, prev.todayEarned - refund),
+          todayCompletedCount: Math.max(0, prev.todayCompletedCount - 1),
+          weedingStreak:
+            target.type === "weeding"
+              ? Math.max(0, prev.weedingStreak - 1)
+              : prev.weedingStreak,
+          totalEarned: Math.max(0, prev.totalEarned - refund),
+          quests: prev.quests.map((q) =>
+            q.id === id
+              ? { ...q, done: false, lastEarnedAmount: undefined }
+              : q
+          ),
+        }));
+        setCustomSpeech(`"${target.title}" 완료를 취소했어요.`);
+      }
+    },
+    [commitState]
+  );
+
+  const deleteQuest = useCallback(
+    (id: number) => {
+      commitState((prev) => ({
         ...prev,
-        coins: nextDone
-          ? prev.coins + target.reward
-          : Math.max(0, prev.coins - target.reward),
-        todayEarned: nextDone
-          ? prev.todayEarned + target.reward
-          : Math.max(0, prev.todayEarned - target.reward),
-        totalEarned: nextDone
-          ? prev.totalEarned + target.reward
-          : Math.max(0, prev.totalEarned - target.reward),
-        quests: prev.quests.map((q) =>
-          q.id === id ? { ...q, done: nextDone } : q
-        ),
-      };
-    });
-  }, []);
+        quests: prev.quests.filter((q) => q.id !== id),
+      }));
+    },
+    [commitState]
+  );
 
-  const deleteQuest = useCallback((id: number) => {
-    commitState((prev) => ({
-      ...prev,
-      quests: prev.quests.filter((q) => q.id !== id),
-    }));
-  }, []);
+  const buySnack = useCallback(
+    (snackId: string) => {
+      const snack = SNACK_ITEMS.find((s) => s.id === snackId);
+      if (!snack) return false;
 
-  const buySnack = useCallback((snackId: string) => {
-    const snack = SNACK_ITEMS.find((s) => s.id === snackId);
-    if (!snack) return false;
-
-    let succeeded = false;
-    commitState((prev) => {
-      if (prev.coins < snack.cost) {
-        setCustomSpeech("\"조금만 더 코인을 모아볼까요? 할 일 완료하면 금방이에요!\"");
-        return prev;
+      const base = normalizeDailyState(stateRef.current);
+      if (base.coins < snack.cost) {
+        setCustomSpeech(
+          "\"조금만 더 코인을 모아볼까요? 할 일 완료하면 금방이에요!\""
+        );
+        return false;
       }
-      succeeded = true;
-      setCustomSpeech(PARTNERS[prev.currentPartner].snackReaction);
-      return {
+
+      commitState((prev) => ({
         ...prev,
         coins: prev.coins - snack.cost,
         bondPoints: prev.bondPoints + snack.bondGain,
@@ -205,42 +232,53 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             id: Date.now(),
             title: snack.name,
             cost: snack.cost,
-            kind: "snack" as const,
-            at: formatNowTime(),
+            kind: "snack",
+            at: getNowIso(),
           },
           ...prev.redeemHistory,
-        ].slice(0, 12),
-      };
-    });
-    return succeeded;
-  }, []);
+        ],
+      }));
+      setCustomSpeech(PARTNERS[base.currentPartner].snackReaction);
+      return true;
+    },
+    [commitState]
+  );
 
-  const addCustomReward = useCallback((title: string, cost: number) => {
-    const trimmed = title.trim();
-    const safeCost = Math.max(10, Math.round(cost));
-    if (!trimmed) return;
-    commitState((prev) => ({
-      ...prev,
-      customRewards: [
-        {
-          id: Date.now(),
-          title: trimmed,
-          cost: safeCost,
-          createdAt: formatNowTime(),
-        },
-        ...prev.customRewards,
-      ],
-    }));
-  }, []);
+  const addCustomReward = useCallback(
+    (title: string, cost: number) => {
+      const trimmed = title.trim();
+      const safeCost = Math.max(10, Math.round(cost));
+      if (!trimmed) return;
+      commitState((prev) => ({
+        ...prev,
+        customRewards: [
+          {
+            id: Date.now(),
+            title: trimmed,
+            cost: safeCost,
+            createdAt: getNowIso(),
+          },
+          ...prev.customRewards,
+        ],
+      }));
+    },
+    [commitState]
+  );
 
-  const buyCustomReward = useCallback((rewardId: number) => {
-    let succeeded = false;
-    commitState((prev) => {
-      const reward = prev.customRewards.find((r) => r.id === rewardId);
-      if (!reward || prev.coins < reward.cost) return prev;
-      succeeded = true;
-      setCustomSpeech(`\"'${reward.title}' 보상 교환 완료! 충분히 누려도 돼요!\"`);
-      return {
+  const buyCustomReward = useCallback(
+    (rewardId: number) => {
+      const base = normalizeDailyState(stateRef.current);
+      const reward = base.customRewards.find((r) => r.id === rewardId);
+      if (!reward) return false;
+
+      if (base.coins < reward.cost) {
+        setCustomSpeech(
+          "\"조금만 더 코인을 모아볼까요? 할 일 완료하면 금방이에요!\""
+        );
+        return false;
+      }
+
+      commitState((prev) => ({
         ...prev,
         coins: prev.coins - reward.cost,
         redeemHistory: [
@@ -248,46 +286,50 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             id: Date.now(),
             title: reward.title,
             cost: reward.cost,
-            kind: "custom" as const,
-            at: formatNowTime(),
+            kind: "custom",
+            at: getNowIso(),
           },
           ...prev.redeemHistory,
-        ].slice(0, 12),
-      };
-    });
-    return succeeded;
-  }, []);
+        ],
+      }));
+      setCustomSpeech(
+        `\"'${reward.title}' 보상 교환 완료! 충분히 누려도 돼요!\"`
+      );
+      return true;
+    },
+    [commitState]
+  );
 
-  const deleteCustomReward = useCallback((rewardId: number) => {
-    commitState((prev) => ({
-      ...prev,
-      customRewards: prev.customRewards.filter((r) => r.id !== rewardId),
-    }));
-  }, []);
+  const deleteCustomReward = useCallback(
+    (rewardId: number) => {
+      commitState((prev) => ({
+        ...prev,
+        customRewards: prev.customRewards.filter((r) => r.id !== rewardId),
+      }));
+    },
+    [commitState]
+  );
 
   const promoteRank = useCallback(() => {
-    let promoted = false;
-    commitState((prev) => {
-      const nextIndex = prev.rankIndex + 1;
-      const nextStep = RANK_STEPS[nextIndex];
-      if (!nextStep || prev.totalEarned < nextStep.targetCoins) {
-        return prev;
-      }
-      promoted = true;
-      setCustomSpeech(`\"축하해요! ${nextStep.label} 승급에 성공했어요!\"`);
-      return {
-        ...prev,
-        rankIndex: nextIndex,
-      };
-    });
-    return promoted;
-  }, []);
+    const base = normalizeDailyState(stateRef.current);
+    const nextIndex = base.rankIndex + 1;
+    const nextStep = RANK_STEPS[nextIndex];
+    if (!nextStep || base.totalEarned < nextStep.targetCoins) {
+      return false;
+    }
+
+    commitState((prev) => ({
+      ...prev,
+      rankIndex: nextIndex,
+    }));
+    setCustomSpeech(`\"축하해요! ${nextStep.label} 승급에 성공했어요!\"`);
+    return true;
+  }, [commitState]);
 
   const value = useMemo(
     () => ({
       state,
-      partnerSpeech,
-      hydrated,
+      customSpeech,
       setPartner,
       cheerPartner,
       addQuest,
@@ -301,8 +343,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
-      partnerSpeech,
-      hydrated,
+      customSpeech,
       setPartner,
       cheerPartner,
       addQuest,

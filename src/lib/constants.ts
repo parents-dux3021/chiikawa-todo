@@ -1,14 +1,10 @@
 import type {
   AppState,
-  CustomRewardItem,
   PartnerId,
   PartnerMeta,
-  QuestItem,
   RankStep,
   SnackItem,
 } from "@/types/kusa";
-
-export const STORAGE_KEY = "kusa-labor-state-v2";
 
 export const PARTNERS: Record<PartnerId, PartnerMeta> = {
   mochi: {
@@ -75,105 +71,6 @@ export const PARTNERS: Record<PartnerId, PartnerMeta> = {
 
 export const PARTNER_ORDER: PartnerId[] = ["mochi", "pudding", "master"];
 
-export const INITIAL_QUESTS: QuestItem[] = [
-  {
-    id: 1,
-    title: "Q4 제품 로드맵 발표 초안",
-    type: "subjugation",
-    reward: 80,
-    meta: "오늘 18:00 마감 · 딥워크",
-    done: false,
-  },
-  {
-    id: 2,
-    title: "결제 API 에러 로그 원인 분석",
-    type: "subjugation",
-    reward: 60,
-    meta: "긴급 토벌 · 집중 90분",
-    done: true,
-  },
-  {
-    id: 3,
-    title: "디자인 토큰 문서 정리",
-    type: "subjugation",
-    reward: 60,
-    meta: "오후 미팅 전 완료",
-    done: false,
-  },
-  {
-    id: 7,
-    title: "주간 스프린트 회고 자료 작성",
-    type: "subjugation",
-    reward: 60,
-    meta: "금요일 마감 · 집중 60분",
-    done: false,
-  },
-  {
-    id: 8,
-    title: "신규 사용자 온보딩 QA 점검",
-    type: "subjugation",
-    reward: 60,
-    meta: "주요 시나리오 검증",
-    done: false,
-  },
-  {
-    id: 9,
-    title: "데이터베이스 인덱스 최적화 검토",
-    type: "subjugation",
-    reward: 80,
-    meta: "백엔드 딥워크",
-    done: false,
-  },
-  {
-    id: 4,
-    title: "아침 기상 후 물 500ml 마시기",
-    type: "weeding",
-    reward: 15,
-    meta: "매일 루틴",
-    done: true,
-  },
-  {
-    id: 5,
-    title: "책상 위 영수증 및 케이블 정리",
-    type: "weeding",
-    reward: 15,
-    meta: "5분 제초",
-    done: false,
-  },
-  {
-    id: 6,
-    title: "영문 뉴스레터 1편 읽기",
-    type: "weeding",
-    reward: 20,
-    meta: "점심시간 루틴",
-    done: false,
-  },
-  {
-    id: 10,
-    title: "어깨·목 스트레칭 10분",
-    type: "weeding",
-    reward: 15,
-    meta: "오후 3시 리프레시",
-    done: false,
-  },
-  {
-    id: 11,
-    title: "안 읽은 알림 메일 정리",
-    type: "weeding",
-    reward: 15,
-    meta: "10분 제초",
-    done: false,
-  },
-  {
-    id: 12,
-    title: "내일 할 일 3가지 미리 메모",
-    type: "weeding",
-    reward: 15,
-    meta: "퇴근 전 루틴",
-    done: false,
-  },
-];
-
 export const SNACK_ITEMS: SnackItem[] = [
   {
     id: "parfait",
@@ -202,11 +99,6 @@ export const SNACK_ITEMS: SnackItem[] = [
     image: "/images/snack-ramen.jpg",
     alt: "따끈한 라멘",
   },
-];
-
-export const INITIAL_CUSTOM_REWARDS: CustomRewardItem[] = [
-  { id: 101, title: "좋아하는 카페 음료 사 마시기", cost: 80, createdAt: "기본 보상" },
-  { id: 102, title: "유튜브 40분 자유 시청", cost: 100, createdAt: "기본 보상" },
 ];
 
 export const RANK_STEPS: RankStep[] = [
@@ -254,22 +146,17 @@ export const RANK_STEPS: RankStep[] = [
 
 export const INITIAL_STATE: AppState = {
   currentPartner: "mochi",
-  coins: 340,
-  todayEarned: 75,
-  totalEarned: 340,
-  bondPoints: 65,
-  rankIndex: 1,
-  quests: INITIAL_QUESTS,
-  customRewards: INITIAL_CUSTOM_REWARDS,
-  redeemHistory: [
-    {
-      id: 201,
-      title: "휘핑 핫 코코아",
-      cost: 60,
-      kind: "snack",
-      at: "오늘 14:20",
-    },
-  ],
+  coins: 0,
+  todayEarned: 0,
+  todayCompletedCount: 0,
+  weedingStreak: 0,
+  totalEarned: 0,
+  bondPoints: 0,
+  rankIndex: 0,
+  lastActiveDate: "",
+  quests: [],
+  customRewards: [],
+  redeemHistory: [],
 };
 
 export function getBondLevel(bondPoints: number) {
@@ -278,9 +165,26 @@ export function getBondLevel(bondPoints: number) {
   return { level, current, target: 100, percent: current };
 }
 
-export function formatNowTime() {
-  const now = new Date();
-  const h = String(now.getHours()).padStart(2, "0");
-  const m = String(now.getMinutes()).padStart(2, "0");
-  return `오늘 ${h}:${m}`;
+export function getTodayDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function getNowIso(): string {
+  return new Date().toISOString();
+}
+
+export function formatTimestampLabel(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  const hh = String(parsed.getHours()).padStart(2, "0");
+  const mm = String(parsed.getMinutes()).padStart(2, "0");
+  if (getTodayDateKey(parsed) === getTodayDateKey()) {
+    return `오늘 ${hh}:${mm}`;
+  }
+  const month = String(parsed.getMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getDate()).padStart(2, "0");
+  return `${month}/${day} ${hh}:${mm}`;
 }

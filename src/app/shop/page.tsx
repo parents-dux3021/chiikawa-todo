@@ -15,12 +15,17 @@ import { useAppState } from "@/components/providers/AppStateProvider";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { PARTNERS, SNACK_ITEMS, getBondLevel } from "@/lib/constants";
+import {
+  PARTNERS,
+  SNACK_ITEMS,
+  formatTimestampLabel,
+  getBondLevel,
+} from "@/lib/constants";
 
 export default function ShopPage() {
   const {
     state,
-    partnerSpeech,
+    customSpeech,
     buySnack,
     addCustomReward,
     buyCustomReward,
@@ -86,7 +91,7 @@ export default function ShopPage() {
           </div>
 
           <div className="ink-bubble bg-light-surface-variant px-4 py-3 text-[14px] leading-[22px] text-light-on-surface">
-            <p>{partnerSpeech || partner.shopGreeting}</p>
+            <p>{customSpeech ?? partner.shopGreeting}</p>
           </div>
 
           <div className="relative rounded-[14px] border-2 border-light-on-surface bg-[#FAF8F3] overflow-hidden h-48 flex items-center justify-center">
@@ -142,7 +147,7 @@ export default function ShopPage() {
                       {item.title}
                     </p>
                     <p className="text-[11px] text-light-on-surface-variant">
-                      {item.at} · {item.kind === "snack" ? "파트너 간식" : "현실 보상"}
+                      {formatTimestampLabel(item.at)} · {item.kind === "snack" ? "파트너 간식" : "현실 보상"}
                     </p>
                   </div>
                   <span className="font-mono text-[12px] font-semibold text-subjugation shrink-0 tabular-nums">
@@ -303,7 +308,7 @@ export default function ShopPage() {
                         {reward.title}
                       </p>
                       <p className="text-[12px] text-light-on-surface-variant">
-                        {reward.createdAt}
+                        {formatTimestampLabel(reward.createdAt)}
                       </p>
                     </div>
                     <div className="flex items-center gap-gutter-sm shrink-0">

@@ -28,6 +28,7 @@ export interface QuestItem {
   reward: number;
   meta: string;
   done: boolean;
+  lastEarnedAmount?: number;
 }
 
 export interface SnackItem {
@@ -68,9 +69,12 @@ export interface AppState {
   currentPartner: PartnerId;
   coins: number;
   todayEarned: number;
+  todayCompletedCount: number;
+  weedingStreak: number;
   totalEarned: number;
   bondPoints: number;
   rankIndex: number;
+  lastActiveDate: string;
   quests: QuestItem[];
   customRewards: CustomRewardItem[];
   redeemHistory: RedeemRecord[];

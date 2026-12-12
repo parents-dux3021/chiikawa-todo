@@ -7,8 +7,9 @@ import { Card } from "@/components/ui/Card";
 import { PARTNER_ORDER, PARTNERS } from "@/lib/constants";
 
 export function PartnerStage() {
-  const { state, partnerSpeech, setPartner, cheerPartner } = useAppState();
+  const { state, customSpeech, setPartner, cheerPartner } = useAppState();
   const partner = PARTNERS[state.currentPartner];
+  const speech = customSpeech ?? partner.idleLines[0];
 
   return (
     <Card className="flex flex-col gap-gutter-md">
@@ -29,7 +30,7 @@ export function PartnerStage() {
 
       {/* Speech Bubble */}
       <div className="ink-bubble bg-light-surface-variant px-4 py-3 text-[14px] leading-[22px] text-light-on-surface min-h-[68px] flex items-center">
-        <p>{partnerSpeech}</p>
+        <p>{speech}</p>
       </div>
 
       {/* Mascot Portrait */}

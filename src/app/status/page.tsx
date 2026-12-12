@@ -9,7 +9,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { PARTNERS, RANK_STEPS, getBondLevel } from "@/lib/constants";
 
 export default function StatusPage() {
-  const { state, promoteRank } = useAppState();
+  const { state, customSpeech, promoteRank } = useAppState();
   const partner = PARTNERS[state.currentPartner];
   const bond = getBondLevel(state.bondPoints);
 
@@ -42,7 +42,7 @@ export default function StatusPage() {
           </div>
 
           <div className="ink-bubble bg-light-surface-variant px-4 py-3 text-[14px] leading-[22px] text-light-on-surface">
-            <p>{partner.statusLine}</p>
+            <p>{customSpeech ?? partner.statusLine}</p>
           </div>
 
           <div className="relative aspect-square rounded-[14px] border-2 border-light-on-surface bg-[#FAF8F3] overflow-hidden flex items-center justify-center">

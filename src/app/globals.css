@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Brand & Semantic Colors (DESIGN.md - Kusa Labor Light Mode) */
+  --color-coin-gold: #FFD86B;
+  --color-wood-tan: #F2D5CC;
+  --color-weeding: #0B8043;
+  --color-weeding-container: #D8F8E5;
+  --color-on-weeding-container: #07542C;
+  --color-subjugation: #C93654;
+  --color-subjugation-container: #FFE4E8;
+  --color-on-subjugation-container: #7A0D25;
+  --color-success: #0B8043;
+  --color-on-success: #FFFFFF;
+
+  --color-light-primary: #C93654;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #FF8593;
+  --color-light-on-primary-container: #3B0912;
+  --color-light-secondary: #9E5118;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FFD86B;
+  --color-light-on-secondary-container: #3B2B23;
+  --color-light-tertiary: #007A58;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #B8F5DD;
+  --color-light-on-tertiary-container: #003827;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #FFF8F6;
+  --color-light-on-background: #3B2B23;
+  --color-light-surface: #FFF8F6;
+  --color-light-surface-dim: #FAD1C9;
+  --color-light-surface-bright: #FFFFFF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #FFF0EE;
+  --color-light-surface-container: #FFE9E5;
+  --color-light-surface-container-high: #FFE2DD;
+  --color-light-surface-container-highest: #FFDAD4;
+  --color-light-on-surface: #3B2B23;
+  --color-light-surface-variant: #FFE8E2;
+  --color-light-on-surface-variant: #5C433E;
+  --color-light-outline: #8A6D68;
+  --color-light-outline-variant: #F2CBC4;
+  --color-light-inverse-surface: #FFFFFF;
+  --color-light-inverse-on-surface: #3B2B23;
+  --color-light-inverse-primary: #C93654;
+
+  /* Spacing Rhythm */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+  --spacing-page-margin: 24px;
+
+  /* Typography */
+  --font-display: var(--font-archivo), "Archivo", sans-serif;
+  --font-headline: var(--font-ibm-plex-sans-kr), "IBM Plex Sans KR", sans-serif;
+  --font-title: var(--font-ibm-plex-sans-kr), "IBM Plex Sans KR", sans-serif;
+  --font-body: var(--font-ibm-plex-sans-kr), "IBM Plex Sans KR", sans-serif;
+  --font-label: var(--font-ibm-plex-sans-kr), "IBM Plex Sans KR", sans-serif;
+  --font-mono: var(--font-source-code-pro), "Source Code Pro", monospace;
+  --font-sans: var(--font-ibm-plex-sans-kr), "IBM Plex Sans KR", sans-serif;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --transition-duration-state-change: 120ms;
+  --transition-duration-surface-enter: 220ms;
+  --transition-duration-surface-exit: 150ms;
+  --transition-timing-function-state-change: ease-out;
+  --transition-timing-function-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --transition-timing-function-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: #FFF8F6;
+  color: #3B2B23;
+  font-family: var(--font-ibm-plex-sans-kr), "IBM Plex Sans KR", sans-serif;
+}
+
+@layer components {
+  .tactile-shadow {
+    box-shadow: 3px 3px 0px #3B2B23;
+  }
+
+  .ink-card {
+    border: 2.5px solid #3B2B23;
+    border-radius: 18px 14px 19px 15px / 15px 19px 14px 18px;
+    box-shadow: 3px 3px 0px #3B2B23;
+  }
+
+  .ink-row {
+    border: 2px solid #3B2B23;
+    border-radius: 12px 10px 13px 11px / 11px 13px 10px 12px;
+    box-shadow: 2px 2px 0px #3B2B23;
+  }
+
+  .ink-bubble {
+    border: 2px solid #3B2B23;
+    border-radius: 16px 14px 16px 4px / 14px 16px 14px 16px;
+  }
+
+  .ink-input {
+    border: 2px solid #3B2B23;
+    border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  }
+
+  .ink-press {
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
+  }
+
+  .ink-press:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0px #3B2B23;
+  }
+}

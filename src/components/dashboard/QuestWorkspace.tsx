@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import {
   CheckSquare,
+  ChevronDown,
+  ChevronUp,
   Plus,
   Search,
   Sprout,
@@ -16,15 +18,29 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import type { QuestFilter, QuestItem, QuestType } from "@/types/kusa";
 
+const INITIAL_VISIBLE_COUNT = 5;
+
 export function QuestWorkspace() {
   const { state, addQuest, toggleQuest, deleteQuest } = useAppState();
   const [title, setTitle] = useState("");
   const [selectedType, setSelectedType] = useState<QuestType>("weeding");
   const [filter, setFilter] = useState<QuestFilter>("all");
+  const [expanded, setExpanded] = useState<Record<QuestType, boolean>>({
+    subjugation: false,
+    weeding: false,
+  });
 
   const doneCount = state.quests.filter((q) => q.done).length;
   const subQuests = state.quests.filter((q) => q.type === "subjugation");
   const weedQuests = state.quests.filter((q) => q.type === "weeding");
+  const visibleSubQuests = expanded.subjugation
+    ? subQuests
+    : subQuests.slice(0, INITIAL_VISIBLE_COUNT);
+  const visibleWeedQuests = expanded.weeding
+    ? weedQuests
+    : weedQuests.slice(0, INITIAL_VISIBLE_COUNT);
+  const hiddenSubCount = Math.max(0, subQuests.length - INITIAL_VISIBLE_COUNT);
+  const hiddenWeedCount = Math.max(0, weedQuests.length - INITIAL_VISIBLE_COUNT);
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -150,7 +166,7 @@ export function QuestWorkspace() {
                   등록된 토벌 과업이 없습니다.
                 </Card>
               ) : (
-                subQuests.map((quest) => (
+                visibleSubQuests.map((quest) => (
                   <QuestRow
                     key={quest.id}
                     quest={quest}
@@ -158,6 +174,31 @@ export function QuestWorkspace() {
                     onDelete={deleteQuest}
                   />
                 ))
+              )}
+              {hiddenSubCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setExpanded((prev) => ({
+                      ...prev,
+                      subjugation: !prev.subjugation,
+                    }))
+                  }
+                  className="w-full"
+                >
+                  {expanded.subjugation ? (
+                    <>
+                      <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                      접기
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                      토벌 {hiddenSubCount}건 더 보기
+                    </>
+                  )}
+                </Button>
               )}
             </div>
           </section>
@@ -188,7 +229,7 @@ export function QuestWorkspace() {
                   등록된 제초 루틴이 없습니다.
                 </Card>
               ) : (
-                weedQuests.map((quest) => (
+                visibleWeedQuests.map((quest) => (
                   <QuestRow
                     key={quest.id}
                     quest={quest}
@@ -196,6 +237,31 @@ export function QuestWorkspace() {
                     onDelete={deleteQuest}
                   />
                 ))
+              )}
+              {hiddenWeedCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setExpanded((prev) => ({
+                      ...prev,
+                      weeding: !prev.weeding,
+                    }))
+                  }
+                  className="w-full"
+                >
+                  {expanded.weeding ? (
+                    <>
+                      <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                      접기
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                      제초 {hiddenWeedCount}건 더 보기
+                    </>
+                  )}
+                </Button>
               )}
             </div>
           </section>

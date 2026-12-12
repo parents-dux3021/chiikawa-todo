@@ -8,7 +8,7 @@ import type {
   SnackItem,
 } from "@/types/kusa";
 
-export const STORAGE_KEY = "kusa-labor-state-v1";
+export const STORAGE_KEY = "kusa-labor-state-v2";
 
 export const PARTNERS: Record<PartnerId, PartnerMeta> = {
   mochi: {
@@ -101,6 +101,30 @@ export const INITIAL_QUESTS: QuestItem[] = [
     done: false,
   },
   {
+    id: 7,
+    title: "주간 스프린트 회고 자료 작성",
+    type: "subjugation",
+    reward: 60,
+    meta: "금요일 마감 · 집중 60분",
+    done: false,
+  },
+  {
+    id: 8,
+    title: "신규 사용자 온보딩 QA 점검",
+    type: "subjugation",
+    reward: 60,
+    meta: "주요 시나리오 검증",
+    done: false,
+  },
+  {
+    id: 9,
+    title: "데이터베이스 인덱스 최적화 검토",
+    type: "subjugation",
+    reward: 80,
+    meta: "백엔드 딥워크",
+    done: false,
+  },
+  {
     id: 4,
     title: "아침 기상 후 물 500ml 마시기",
     type: "weeding",
@@ -122,6 +146,30 @@ export const INITIAL_QUESTS: QuestItem[] = [
     type: "weeding",
     reward: 20,
     meta: "점심시간 루틴",
+    done: false,
+  },
+  {
+    id: 10,
+    title: "어깨·목 스트레칭 10분",
+    type: "weeding",
+    reward: 15,
+    meta: "오후 3시 리프레시",
+    done: false,
+  },
+  {
+    id: 11,
+    title: "안 읽은 알림 메일 정리",
+    type: "weeding",
+    reward: 15,
+    meta: "10분 제초",
+    done: false,
+  },
+  {
+    id: 12,
+    title: "내일 할 일 3가지 미리 메모",
+    type: "weeding",
+    reward: 15,
+    meta: "퇴근 전 루틴",
     done: false,
   },
 ];

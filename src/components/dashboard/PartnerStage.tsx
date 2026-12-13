@@ -40,7 +40,7 @@ export function PartnerStage() {
           alt={partner.alt}
           fill
           sizes="(max-width: 1024px) 100vw, 340px"
-          className="object-contain p-3"
+          className="object-contain p-3 mix-blend-multiply"
           priority
         />
         <button

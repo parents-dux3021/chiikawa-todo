@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Coins, ListTodo, Store, Swords } from "lucide-react";
+import { BarChart3, Coins, ListTodo, Store } from "lucide-react";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { RANK_STEPS } from "@/lib/constants";
 
@@ -22,8 +23,14 @@ export function Header() {
       <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
         {/* Brand Mark */}
         <Link href="/" className="flex items-center gap-gutter-sm shrink-0">
-          <div className="w-8 h-8 rounded-[6px] bg-light-primary text-light-on-primary flex items-center justify-center border-2 border-light-on-surface shadow-[1px_1px_0px_#3B2B23]">
-            <Swords className="w-4 h-4" aria-hidden="true" />
+          <div className="relative w-9 h-9 rounded-[8px] bg-[#FAF8F3] flex items-center justify-center border-2 border-light-on-surface shadow-[1px_1px_0px_#3B2B23] overflow-hidden">
+            <Image
+              src="/images/partner-pudding.png"
+              alt="우사기 로고"
+              fill
+              sizes="36px"
+              className="object-contain p-0.5 mix-blend-multiply"
+            />
           </div>
           <div className="flex items-baseline gap-gutter-sm">
             <span className="font-display text-[18px] font-bold leading-6 tracking-tight text-light-inverse-on-surface">

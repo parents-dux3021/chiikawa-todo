@@ -9,13 +9,13 @@ import type {
 export const PARTNERS: Record<PartnerId, PartnerMeta> = {
   mochi: {
     id: "mochi",
-    name: "모찌",
-    role: "모찌 · 성실한 제초 파트너",
+    name: "치이카와",
+    role: "치이카와 · 성실한 제초 파트너",
     badgeText: "제초 전문가",
     passiveTitle: "제초 보너스",
     passiveDesc: "제초 퀘스트 연속 3개 완료 시 보너스 코인 +10% 지급",
     image: "/images/partner-mochi.png",
-    alt: "모찌 파트너",
+    alt: "치이카와 파트너",
     idleLines: [
       "\"오늘도 제초부터 차근차근! 작은 일부터 해치우면 코인이 쌓여요.\"",
       "\"으쌰! 다음 퀘스트도 같이 끝내봐요!\"",
@@ -29,13 +29,13 @@ export const PARTNERS: Record<PartnerId, PartnerMeta> = {
   },
   pudding: {
     id: "pudding",
-    name: "푸딩",
-    role: "푸딩 · 토벌 돌격대",
+    name: "우사기",
+    role: "우사기 · 토벌 돌격대",
     badgeText: "폭발력 전문가",
     passiveTitle: "야하 보너스",
     passiveDesc: "하루 3개 이상 완료 시 랜덤 추가 보너스(10~30 C) 지급",
-    image: "/images/partner-pudding.jpg",
-    alt: "푸딩 파트너",
+    image: "/images/partner-pudding.png",
+    alt: "우사기 파트너",
     idleLines: [
       "\"우라! 어려운 토벌부터 단숨에 해치워 버리자!\"",
       "\"야하! 멍하니 있을 틈 없어! 다음 일감 가져와!\"",
@@ -49,13 +49,13 @@ export const PARTNERS: Record<PartnerId, PartnerMeta> = {
   },
   master: {
     id: "master",
-    name: "마스터",
-    role: "마스터 · 검정 1급 베테랑",
+    name: "하치와레",
+    role: "하치와레 · 검정 1급 베테랑",
     badgeText: "토벌 전문가",
     passiveTitle: "토벌 보너스",
     passiveDesc: "토벌(중요) 퀘스트 완료 시 기본 보수 +20% 추가 지급",
     image: "/images/partner-master.png",
-    alt: "마스터 파트너",
+    alt: "하치와레 파트너",
     idleLines: [
       "\"서두르지 말고 한 걸음씩. 기본기가 가장 중요하다.\"",
       "\"오늘의 집중 업무를 마치면 달콤한 보상이 기다릴 거야.\"",
